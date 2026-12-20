@@ -19,16 +19,25 @@ jobs:
   deploy:
     environment:
       name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Assemble PWA
+      - name: Validate and assemble PWA
         run: |
+          set -euo pipefail
           mkdir -p public
-          cat pwa-package/part-*.b64 | tr -d '\n' | base64 --decode > /tmp/bukva-na-meste.zip
+          cat pwa-package/part-*.b64 | tr -d '\n' > /tmp/bukva-na-meste.zip.b64
+          test "$(wc -c < /tmp/bukva-na-meste.zip.b64)" -eq 34824
+          base64 --decode /tmp/bukva-na-meste.zip.b64 > /tmp/bukva-na-meste.zip
+          echo "949db14d5d4ed5b0f7a0cdf30122a0e66a7440609ce4175e4585244db40576c0  /tmp/bukva-na-meste.zip" | sha256sum --check
+          unzip -tq /tmp/bukva-na-meste.zip
           unzip -q /tmp/bukva-na-meste.zip -d public
+          test -s public/index.html
+          test -s public/manifest.webmanifest
+          test -s public/service-worker.js
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
